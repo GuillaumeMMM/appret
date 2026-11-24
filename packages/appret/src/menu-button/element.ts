@@ -125,13 +125,18 @@ export class MenuButtonElement extends HTMLElementBase {
       this.#waitForUndefinedAncestors(menu);
     }
 
+    const menuElement = menu ? closestElementOfType(menu, MenuElement) : null;
+
+    //  The menu button can be set up before its <appret-menu> child is upgraded
+    if (menuElement && !(menuElement instanceof MenuElement)) {
+      customElements.upgrade(menuElement);
+    }
+
     return {
       button: own('[data-appret-part~="menu-button.button"]')[0],
       menu,
-      menuController: menu
-        ? ((closestElementOfType(menu, MenuElement) as MenuElement | null) ??
-          undefined)
-        : undefined,
+      menuController:
+        menuElement instanceof MenuElement ? menuElement : undefined,
     };
   }
 
