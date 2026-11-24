@@ -259,6 +259,10 @@ export class MenuElement extends HTMLElementBase {
   override focus(options?: FocusOptions): void {
     this.#controller?.focus(undefined, options);
   }
+
+  get host(): HTMLElement {
+    return this;
+  }
 }
 
 function flatPartsToCheck({ menu, separators, items }: MenuParts): unknown[] {

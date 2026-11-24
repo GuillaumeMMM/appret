@@ -49,6 +49,11 @@
       "appret:source": "./src/define/menu.ts",
       "types": "./dist/define/menu.d.ts",
       "default": "./dist/define/menu.js"
+    },
+    "./define/menu-button": {
+      "appret:source": "./src/define/menu-button.ts",
+      "types": "./dist/define/menu-button.d.ts",
+      "default": "./dist/define/menu-button.js"
     }
   },
   "scripts": {

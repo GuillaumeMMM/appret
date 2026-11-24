@@ -27,4 +27,6 @@ export type {
   MenuButtonControllerConfig,
   MenuButtonChangeDetail,
   MenuButtonChangeEvent,
+  MenuTarget,
 } from "./menu-button/controller.js";
+export { MenuButtonElement } from "./menu-button/element.js";

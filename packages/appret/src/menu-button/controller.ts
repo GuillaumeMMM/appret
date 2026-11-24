@@ -1,12 +1,18 @@
-import type { MenuCloseEvent, MenuController } from "../menu/controller.js";
+import type { MenuCloseEvent } from "../menu/controller.js";
 import { AttributeRecorder } from "../shared/attributeRecorder.js";
 import { copyLists } from "../shared/copyLists.js";
 import { triggerCustomEvent } from "../shared/customEvents.js";
 
+export type MenuTarget = {
+  host: HTMLElement;
+  focusFirst(): void;
+  focusLast(): void;
+};
+
 export type MenuButtonControllerConfig = {
   button: HTMLElement;
   menu: HTMLElement;
-  menuController?: MenuController;
+  menuController?: MenuTarget;
   visibility?: "manual" | "auto";
 };
 

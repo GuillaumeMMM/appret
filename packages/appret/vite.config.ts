@@ -9,6 +9,7 @@ const entries = {
   "define/tabs": "src/define/tabs.ts",
   "define/listbox": "src/define/listbox.ts",
   "define/menu": "src/define/menu.ts",
+  "define/menu-button": "src/define/menu-button.ts",
 };
 
 export default defineConfig({
