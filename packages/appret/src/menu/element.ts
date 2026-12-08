@@ -256,6 +256,10 @@ export class MenuElement extends HTMLElementBase {
     }
   }
 
+  closeSubmenus(): void {
+    this.#controller?.closeSubmenus();
+  }
+
   override focus(options?: FocusOptions): void {
     this.#controller?.focus(undefined, options);
   }

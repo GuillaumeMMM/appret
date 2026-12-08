@@ -6,5 +6,7 @@ export type {
   MenuActivateEvent,
   MenuCloseEvent,
   MenuCloseDetail,
+  MenuTarget,
+  Submenu,
 } from "./controller.js";
 export { MenuElement } from "./element.js";

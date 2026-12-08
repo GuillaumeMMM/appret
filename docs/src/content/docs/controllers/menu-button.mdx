@@ -21,6 +21,10 @@ import ChangeEvent from "../../../examples/menu-button/change-event.astro";
 import changeEventSource from "../../../examples/menu-button/change-event.astro?raw";
 import Open from "../../../examples/menu-button/open.astro";
 import openSource from "../../../examples/menu-button/open.astro?raw";
+import Submenu from "../../../examples/menu-button/submenu.astro";
+import submenuSource from "../../../examples/menu-button/submenu.astro?raw";
+import SubmenuHover from "../../../examples/menu-button/submenu-hover.astro";
+import submenuHoverSource from "../../../examples/menu-button/submenu-hover.astro?raw";
 import Destroy from "../../../examples/menu-button/destroy.astro";
 import destroySource from "../../../examples/menu-button/destroy.astro?raw";
 
@@ -86,6 +90,20 @@ A button with `aria-disabled="true"` or `disabled` doesn't open the menu.
 
 <Demo><Open /></Demo>
 <Code code={openSource} lang="astro" />
+
+### Submenus
+
+An item with a `submenu` opens it. The submenu has its own `MenuController`, with its own host.
+
+<Demo><Submenu /></Demo>
+<Code code={submenuSource} lang="astro" />
+
+### Opening submenus on hover
+
+`openSubmenu(item, { focus: false })` opens a submenu without moving focus into it, and `closeSubmenu(item)` closes it. Here, they open the submenu when the mouse rests on the item.
+
+<Demo><SubmenuHover /></Demo>
+<Code code={submenuHoverSource} lang="astro" />
 
 ### Cleaning up
 

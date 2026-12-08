@@ -1,13 +1,8 @@
-import type { MenuCloseEvent } from "../menu/controller.js";
+import type { MenuCloseEvent, MenuTarget } from "../menu/controller.js";
 import { AttributeRecorder } from "../shared/attributeRecorder.js";
 import { copyLists } from "../shared/copyLists.js";
 import { triggerCustomEvent } from "../shared/customEvents.js";
-
-export type MenuTarget = {
-  host: HTMLElement;
-  focusFirst(): void;
-  focusLast(): void;
-};
+import { setMenuVisibility } from "../shared/menuVisibility.js";
 
 export type MenuButtonControllerConfig = {
   button: HTMLElement;
@@ -261,6 +256,7 @@ export class MenuButtonController {
       this.#config.button.focus();
     }
 
+    this.#config.menuController?.closeSubmenus?.();
     this.#setMenuVisibility(false);
 
     if (notify) {
@@ -294,18 +290,7 @@ export class MenuButtonController {
       return;
     }
 
-    if (menu.hasAttribute("popover")) {
-      if (visible !== menu.matches(":popover-open")) {
-        visible ? menu.showPopover() : menu.hidePopover();
-      }
-      return;
-    }
-
-    if (visible) {
-      menu.removeAttribute("hidden");
-    } else {
-      menu.setAttribute("hidden", "");
-    }
+    setMenuVisibility(menu, visible);
   }
 
   #teardown(): void {

@@ -1113,3 +1113,307 @@ describe("destroy()", () => {
     expect(warn).toHaveBeenCalledTimes(4);
   });
 });
+
+describe("submenus", () => {
+  //  A "File" menu with a "Share" item that opens a submenu
+  function setupSubmenu({
+    nested = false,
+    disabled = false,
+  }: { nested?: boolean; disabled?: boolean } = {}) {
+    const host = document.createElement("div");
+    host.innerHTML = `
+      <div class="menu">
+        <div class="new">New</div>
+        <div class="share" role="none">
+          <div class="share-item">Share</div>
+          <div class="submenu">
+            <div>Copy link</div>
+            <div>Email</div>
+          </div>
+        </div>
+        <div class="print">Print</div>
+      </div>`;
+    document.body.append(host);
+
+    const get = (selector: string) => host.querySelector<HTMLElement>(selector)!;
+    const shareItem = get(".share-item");
+    const submenu = get(".submenu");
+    if (nested) shareItem.append(submenu);
+    if (disabled) shareItem.setAttribute("aria-disabled", "true");
+    const subItems = [...submenu.querySelectorAll<HTMLElement>(":scope > div")];
+
+    const submenuController = new MenuController(get(".share"), {
+      menu: submenu,
+      items: subItems,
+      label: { byElements: [shareItem] },
+    });
+    const controller = new MenuController(host, {
+      menu: get(".menu"),
+      items: [
+        get(".new"),
+        {
+          type: "item",
+          element: shareItem,
+          submenu: { menu: submenu, menuController: submenuController },
+        },
+        get(".print"),
+      ],
+      label: "File",
+    });
+    controllers.push(submenuController, controller);
+
+    return { host, controller, shareItem, submenu, subItems };
+  }
+
+  //  Close requests of the parent menu, not those bubbling from the submenu
+  function listenToParent(host: HTMLElement) {
+    const closes: unknown[] = [];
+    host.addEventListener("appret-menu-close", (e) => {
+      if (e.target === host) closes.push(e.detail);
+    });
+    return { closes };
+  }
+
+  it("sets aria-haspopup, aria-expanded and aria-controls on the item", () => {
+    const { shareItem, submenu } = setupSubmenu();
+
+    expect(shareItem.getAttribute("aria-haspopup")).toBe("menu");
+    expect(shareItem.getAttribute("aria-expanded")).toBe("false");
+    expect(submenu.id).not.toBe("");
+    expect(shareItem.getAttribute("aria-controls")).toBe(submenu.id);
+    expect(submenu.hidden).toBe(true);
+  });
+
+  it("opens with Right Arrow and closes with Left Arrow", () => {
+    const { shareItem, submenu, subItems } = setupSubmenu();
+
+    shareItem.focus();
+    press("ArrowRight");
+    expect(submenu.hidden).toBe(false);
+    expect(shareItem.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(subItems[0]);
+
+    press("ArrowLeft");
+    expect(submenu.hidden).toBe(true);
+    expect(shareItem.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(shareItem);
+  });
+
+  it("opens on click, Enter and Space", () => {
+    const { shareItem, submenu } = setupSubmenu();
+
+    for (const open of [
+      () => shareItem.click(),
+      () => press("Enter"),
+      () => press(" "),
+    ]) {
+      shareItem.focus();
+      open();
+      expect(submenu.hidden).toBe(false);
+      press("ArrowLeft");
+    }
+  });
+
+  it("closes only the submenu on Escape", async () => {
+    const { host, shareItem, submenu } = setupSubmenu();
+    const { closes } = listenToParent(host);
+
+    shareItem.focus();
+    press("ArrowRight");
+    press("Escape");
+    await Promise.resolve();
+
+    expect(submenu.hidden).toBe(true);
+    expect(document.activeElement).toBe(shareItem);
+    expect(closes).toEqual([]);
+  });
+
+  it("closes the chain when an item is activated", async () => {
+    const { host, shareItem, submenu, subItems } = setupSubmenu();
+    const { closes } = listenToParent(host);
+
+    shareItem.focus();
+    press("ArrowRight");
+    subItems[1]!.click();
+    await Promise.resolve();
+
+    expect(submenu.hidden).toBe(true);
+    expect(closes).toEqual([{ reason: "activate" }]);
+  });
+
+  it("closes submenus with closeSubmenus()", () => {
+    const { controller, shareItem, submenu } = setupSubmenu();
+
+    shareItem.focus();
+    press("ArrowRight");
+    controller.closeSubmenus();
+
+    expect(submenu.hidden).toBe(true);
+    expect(shareItem.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("doesn't open from a disabled item", () => {
+    const { shareItem, submenu } = setupSubmenu({ disabled: true });
+
+    shareItem.focus();
+    press("ArrowRight");
+    press("Enter");
+    shareItem.click();
+
+    expect(submenu.hidden).toBe(true);
+    expect(shareItem.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  describe("nested in its item", () => {
+    it("closes the chain when an item is activated", async () => {
+      const { host, shareItem, submenu, subItems } = setupSubmenu({
+        nested: true,
+      });
+      const { closes } = listenToParent(host);
+
+      shareItem.focus();
+      press("ArrowRight");
+      press("End");
+      subItems[1]!.click();
+      //  The click doesn't reopen the submenu on its way through the item
+      expect(document.activeElement).toBe(subItems[1]);
+      await Promise.resolve();
+
+      expect(submenu.hidden).toBe(true);
+      expect(shareItem.getAttribute("aria-expanded")).toBe("false");
+      expect(closes).toEqual([{ reason: "activate" }]);
+    });
+
+    it("leaves keys from the submenu to the submenu", () => {
+      const { host, shareItem, submenu, subItems } = setupSubmenu({
+        nested: true,
+      });
+      const { closes } = listenToParent(host);
+
+      shareItem.focus();
+      press("ArrowRight");
+      press("End");
+      expect(document.activeElement).toBe(subItems[1]);
+
+      press("Tab");
+      expect(closes).toEqual([]);
+      expect(submenu.hidden).toBe(false);
+    });
+  });
+
+  describe("openSubmenu() and closeSubmenu()", () => {
+    it("opens and moves focus to the first item", () => {
+      const { controller, shareItem, submenu, subItems } = setupSubmenu();
+
+      controller.openSubmenu(shareItem);
+
+      expect(submenu.hidden).toBe(false);
+      expect(shareItem.getAttribute("aria-expanded")).toBe("true");
+      expect(document.activeElement).toBe(subItems[0]);
+    });
+
+    it("opens without moving focus into the submenu", () => {
+      const { controller, shareItem, submenu } = setupSubmenu();
+      const newItem = document.querySelector<HTMLElement>(".new")!;
+      newItem.focus();
+
+      controller.openSubmenu(shareItem, { focus: false });
+
+      expect(submenu.hidden).toBe(false);
+      //  The item gets focus, so that the keyboard picks up from there
+      expect(document.activeElement).toBe(shareItem);
+      expect(shareItem.getAttribute("tabindex")).toBe("0");
+    });
+
+    it("doesn't move focus when the menu doesn't have it", () => {
+      const { controller, shareItem, submenu } = setupSubmenu();
+
+      controller.openSubmenu(shareItem, { focus: false });
+
+      expect(submenu.hidden).toBe(false);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("accepts the item config object", () => {
+      const { controller, shareItem, submenu } = setupSubmenu();
+
+      controller.openSubmenu({ type: "item", element: shareItem });
+
+      expect(submenu.hidden).toBe(false);
+    });
+
+    it("doesn't open from a disabled item", () => {
+      const { controller, shareItem, submenu } = setupSubmenu({
+        disabled: true,
+      });
+
+      controller.openSubmenu(shareItem);
+
+      expect(submenu.hidden).toBe(true);
+    });
+
+    it("closes without moving focus by default", () => {
+      const { controller, shareItem, submenu } = setupSubmenu();
+      const newItem = document.querySelector<HTMLElement>(".new")!;
+
+      controller.openSubmenu(shareItem, { focus: false });
+      newItem.focus();
+      controller.closeSubmenu(shareItem);
+
+      expect(submenu.hidden).toBe(true);
+      expect(shareItem.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(newItem);
+    });
+
+    it("closes and moves focus to the item if asked", () => {
+      const { controller, shareItem } = setupSubmenu();
+
+      controller.openSubmenu(shareItem, { focus: false });
+      controller.closeSubmenu(shareItem, { focusItem: true });
+
+      expect(document.activeElement).toBe(shareItem);
+    });
+
+    it("moves focus to the item when focus was in the submenu", () => {
+      const { controller, shareItem } = setupSubmenu();
+
+      controller.openSubmenu(shareItem);
+      controller.closeSubmenu(shareItem);
+
+      expect(document.activeElement).toBe(shareItem);
+    });
+
+    it("leaves an open submenu and its focus alone when opening it again", () => {
+      const { controller, shareItem, subItems } = setupSubmenu();
+
+      controller.openSubmenu(shareItem);
+      subItems[1]!.focus();
+      controller.openSubmenu(shareItem);
+
+      expect(document.activeElement).toBe(subItems[1]);
+    });
+
+    it("warns for an item without a submenu", () => {
+      const { controller, submenu } = setupSubmenu();
+      const newItem = document.querySelector<HTMLElement>(".new")!;
+
+      controller.openSubmenu(newItem);
+      controller.closeSubmenu(newItem);
+
+      expect(submenu.hidden).toBe(true);
+      expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it("warns after destroy()", () => {
+      const { controller, shareItem, submenu } = setupSubmenu();
+
+      controller.destroy();
+      controller.openSubmenu(shareItem);
+
+      expect(submenu.hidden).toBe(true);
+      expect(warn).toHaveBeenCalledWith(
+        "Appret menu: openSubmenu() called after destroy().",
+      );
+    });
+  });
+});

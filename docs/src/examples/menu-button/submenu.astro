@@ -1,0 +1,82 @@
+<div id="menu-button-submenu">
+  <button class="button">File</button>
+  <div class="menu">
+    <div class="new">New</div>
+    <div class="open">Open</div>
+    <div class="share" role="none">
+      <div class="share-item">Share</div>
+      <div class="submenu" hidden>
+        <div>Copy link</div>
+        <div>Email</div>
+        <div>Messages</div>
+      </div>
+    </div>
+    <div class="print">Print</div>
+  </div>
+  <p>Last activated: <output>none yet</output></p>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-submenu")!;
+  const get = (selector: string) => host.querySelector<HTMLElement>(selector)!;
+  const menu = get(".menu");
+  const share = get(".share");
+  const shareItem = get(".share-item");
+  const submenu = get(".submenu");
+  const output = host.querySelector("output")!;
+
+  const submenuController = new MenuController(share, {
+    menu: submenu,
+    items: [...submenu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: { byElements: [shareItem] },
+  });
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [
+      get(".new"),
+      get(".open"),
+      {
+        type: "item",
+        element: shareItem,
+        submenu: { menu: submenu, menuController: submenuController },
+      },
+      get(".print"),
+    ],
+    label: "File",
+  });
+
+  new MenuButtonController(host, {
+    button: get(".button"),
+    menu,
+    menuController,
+  });
+
+  host.addEventListener("appret-menu-activate", (event) => {
+    output.textContent = event.detail.item.textContent;
+  });
+</script>
+
+<style>
+  #menu-button-submenu .share {
+    position: relative;
+  }
+
+  #menu-button-submenu .share-item::after {
+    content: " ▸";
+  }
+
+  #menu-button-submenu .submenu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    z-index: 1;
+    padding: 0.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-bg);
+  }
+</style>

@@ -1,3 +1,4 @@
+import type { MenuTarget } from "../menu/controller.js";
 import { MenuElement } from "../menu/element.js";
 import {
   closestElementOfType,
@@ -7,7 +8,6 @@ import {
 import {
   MenuButtonController,
   type MenuButtonControllerConfig,
-  type MenuTarget,
 } from "./controller.js";
 
 type MenuButtonParts = {

@@ -20,6 +20,8 @@ export type {
   MenuActivateEvent,
   MenuCloseEvent,
   MenuCloseDetail,
+  MenuTarget,
+  Submenu,
 } from "./menu/controller.js";
 export { MenuElement } from "./menu/element.js";
 export { MenuButtonController } from "./menu-button/controller.js";
@@ -27,6 +29,5 @@ export type {
   MenuButtonControllerConfig,
   MenuButtonChangeDetail,
   MenuButtonChangeEvent,
-  MenuTarget,
 } from "./menu-button/controller.js";
 export { MenuButtonElement } from "./menu-button/element.js";

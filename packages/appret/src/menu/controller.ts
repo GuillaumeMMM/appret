@@ -3,23 +3,36 @@ import { copyLists } from "../shared/copyLists.js";
 import { triggerCustomEvent } from "../shared/customEvents.js";
 import { setLabel, type Label } from "../shared/label.js";
 import { isLink, isOpeningInNewTab } from "../shared/links.js";
+import { setMenuVisibility } from "../shared/menuVisibility.js";
 import { flatTreeContains } from "../shared/tree.js";
 
+export type MenuTarget = {
+  host: HTMLElement;
+  focusFirst(): void;
+  focusLast(): void;
+  //  Closes the menus opened from this one, when it closes itself
+  closeSubmenus?(): void;
+};
+
 type ItemType = "item" | "checkbox" | "radio";
+
+export type Submenu = {
+  menu: HTMLElement;
+  menuController: MenuTarget;
+};
 
 type NormalizedItem = {
   element: HTMLElement;
   type: ItemType;
+  submenu?: Submenu;
   //  The group to which the item is appended
   group: HTMLElement | null;
 };
 
 export type MenuItem =
   | HTMLElement
-  | {
-      type: ItemType;
-      element: HTMLElement;
-    };
+  | { type: "item"; element: HTMLElement; submenu?: Submenu }
+  | { type: "checkbox" | "radio"; element: HTMLElement };
 
 export type MenuControllerConfig = {
   menu: HTMLElement;
@@ -144,6 +157,18 @@ export class MenuController {
       }
 
       this.#attributeRecorder.set(item.element, "role", "menuitem");
+
+      if (item.submenu) {
+        this.#attributeRecorder.set(item.element, "aria-haspopup", "menu");
+        this.#attributeRecorder.set(item.element, "aria-expanded", "false");
+        this.#attributeRecorder.set(
+          item.element,
+          "aria-controls",
+          this.#attributeRecorder.ensureId(item.submenu.menu),
+        );
+        //  So the submenu matches aria-expanded, after an update too
+        setMenuVisibility(item.submenu.menu, false);
+      }
     }
 
     for (const separator of this.#config.separators ?? []) {
@@ -274,7 +299,11 @@ export class MenuController {
       item.element.addEventListener(
         "click",
         (e: MouseEvent) => {
-          if (e.defaultPrevented || isOpeningInNewTab(e)) {
+          if (
+            e.defaultPrevented ||
+            isOpeningInNewTab(e) ||
+            this.#isFromSubmenu(item, e)
+          ) {
             return;
           }
 
@@ -283,15 +312,22 @@ export class MenuController {
             return;
           }
 
+          if (item.submenu) {
+            this.#openSubmenu(item);
+            return;
+          }
+
           this.#activateItem(item);
         },
         { signal: this.#abort.signal },
       );
 
+      const rtl = getComputedStyle(this.#config.menu).direction === "rtl";
+
       item.element.addEventListener(
         "keydown",
         (e: KeyboardEvent) => {
-          if (e.defaultPrevented) {
+          if (e.defaultPrevented || this.#isFromSubmenu(item, e)) {
             return;
           }
 
@@ -301,7 +337,6 @@ export class MenuController {
 
           const previousItem = this.#findFocusableItem(i, -1);
           const nextItem = this.#findFocusableItem(i, 1);
-          const rtl = getComputedStyle(this.#config.menu).direction === "rtl";
 
           let target;
 
@@ -315,7 +350,10 @@ export class MenuController {
             case "ArrowRight": {
               if (orientation === "horizontal") {
                 target = rtl ? previousItem : nextItem;
+              } else if (item.submenu) {
+                this.#openSubmenu(item);
               }
+
               break;
             }
             case "ArrowUp": {
@@ -327,6 +365,8 @@ export class MenuController {
             case "ArrowDown": {
               if (orientation !== "horizontal") {
                 target = nextItem;
+              } else if (item.submenu) {
+                this.#openSubmenu(item);
               }
 
               break;
@@ -342,6 +382,11 @@ export class MenuController {
             case "Enter":
             case " ": {
               e.preventDefault();
+
+              if (item.submenu) {
+                this.#openSubmenu(item);
+                break;
+              }
 
               if (isLink(item.element)) {
                 if (!this.#isDisabled(item)) {
@@ -394,6 +439,10 @@ export class MenuController {
         },
         { signal: this.#abort.signal },
       );
+
+      if (item.submenu) {
+        this.#setSubmenuListeners(item, item.submenu, rtl);
+      }
     }
   }
 
@@ -460,6 +509,102 @@ export class MenuController {
     return undefined;
   }
 
+  //  Submenus
+  #setSubmenuListeners(item: NormalizedItem, submenu: Submenu, rtl: boolean) {
+    submenu.menu.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) {
+          return;
+        }
+
+        if (e.key === (rtl ? "ArrowRight" : "ArrowLeft")) {
+          e.preventDefault();
+          this.#closeSubmenu(item, { focusItem: true });
+        }
+      },
+      { signal: this.#abort.signal },
+    );
+
+    const { host } = submenu.menuController;
+    host.addEventListener(
+      "appret-menu-close",
+      (e) => {
+        //  Close requests from deeper submenus bubble up to this host too
+        if (e.target !== host) {
+          return;
+        }
+
+        //  After every listener had a chance to cancel the close request
+        queueMicrotask(() => {
+          if (e.defaultPrevented) {
+            return;
+          }
+
+          this.#closeSubmenu(item, {
+            focusItem: e.detail.reason === "escape",
+          });
+
+          //  Activating an item closes the whole chain, up to the menu button
+          if (e.detail.reason === "activate") {
+            triggerCustomEvent(
+              this.host,
+              "appret-menu-close",
+              { reason: "activate" },
+              { cancelable: true },
+            );
+          }
+        });
+      },
+      { signal: this.#abort.signal },
+    );
+  }
+
+  #openSubmenu(item: NormalizedItem, { focusSubmenu = true } = {}) {
+    if (this.#isDisabled(item)) {
+      return;
+    }
+
+    const { menu, menuController } = item.submenu!;
+
+    //  Without focus in the submenu, the item gets focus if the menu has it,
+    //  so that the keyboard picks up from there
+    if (!focusSubmenu && this.#config.menu.contains(document.activeElement)) {
+      this.#setFocusableItem(item);
+      item.element.focus();
+    }
+
+    for (const other of this.#items) {
+      if (other !== item && this.#isSubmenuOpen(other)) {
+        this.#closeSubmenu(other, { focusItem: false });
+      }
+    }
+
+    setMenuVisibility(menu, true);
+    this.#attributeRecorder.set(item.element, "aria-expanded", "true");
+    if (focusSubmenu) {
+      menuController.focusFirst();
+    }
+  }
+
+  #isFromSubmenu(item: NormalizedItem, e: Event): boolean {
+    return !!item.submenu && item.submenu.menu.contains(e.target as Node);
+  }
+
+  #isSubmenuOpen(item: NormalizedItem): boolean {
+    return (
+      !!item.submenu && item.element.getAttribute("aria-expanded") === "true"
+    );
+  }
+
+  #closeSubmenu(item: NormalizedItem, { focusItem }: { focusItem: boolean }) {
+    const { menu, menuController } = item.submenu!;
+    menuController.closeSubmenus?.();
+    if (focusItem) item.element.focus();
+    setMenuVisibility(menu, false);
+    this.#attributeRecorder.set(item.element, "aria-expanded", "false");
+  }
+
   #teardown(): void {
     this.#abort.abort();
     this.#attributeRecorder.restore();
@@ -520,6 +665,55 @@ export class MenuController {
       const value = checked.get(element);
       if (type !== "item" && value) {
         this.#attributeRecorder.set(element, "aria-checked", value);
+      }
+    }
+  }
+
+  openSubmenu(item: MenuItem, { focus = true } = {}): void {
+    const match = this.#findSubmenuItem(item, "openSubmenu");
+    if (match && !this.#isSubmenuOpen(match)) {
+      this.#openSubmenu(match, { focusSubmenu: focus });
+    }
+  }
+
+  closeSubmenu(item: MenuItem, { focusItem = false } = {}): void {
+    const match = this.#findSubmenuItem(item, "closeSubmenu");
+    if (match && this.#isSubmenuOpen(match)) {
+      this.#closeSubmenu(match, {
+        focusItem:
+          focusItem || match.submenu!.menu.contains(document.activeElement),
+      });
+    }
+  }
+
+  #findSubmenuItem(item: MenuItem, method: string): NormalizedItem | undefined {
+    if (this.#destroyed) {
+      console.warn(`Appret menu: ${method}() called after destroy().`);
+      return undefined;
+    }
+
+    const element = "element" in item ? item.element : item;
+    const match = this.#items.find((i) => i.element === element);
+
+    if (!match?.submenu) {
+      console.warn(
+        `Appret menu: ${method}() needs an item with a submenu:`,
+        item,
+      );
+      return undefined;
+    }
+
+    return match;
+  }
+
+  closeSubmenus(): void {
+    if (this.#destroyed) {
+      return;
+    }
+
+    for (const item of this.#items) {
+      if (this.#isSubmenuOpen(item)) {
+        this.#closeSubmenu(item, { focusItem: false });
       }
     }
   }
@@ -596,7 +790,12 @@ function normalizeItem(
   group: HTMLElement | null,
 ): NormalizedItem {
   return "element" in item
-    ? { element: item.element, type: item.type, group }
+    ? {
+        element: item.element,
+        type: item.type,
+        submenu: item.type === "item" ? item.submenu : undefined,
+        group,
+      }
     : { element: item, type: "item", group };
 }
 

@@ -158,6 +158,9 @@ An `HTMLElement` for a plain item, or an object:
 | `focusFirst()` | Moves focus to the first item. |
 | `focusLast()` | Moves focus to the last item. |
 | `setFocusable(item)` | Makes an item reachable with <kbd>Tab</kbd>, without moving focus. |
+| `openSubmenu(item, { focus? })` | Opens the item's submenu and moves focus to its first item.  |
+| `closeSubmenu(item, { focusItem? })` | Closes the item's submenu. |
+| `closeSubmenus()` | Closes the open submenus, without moving focus. |
 | `update(config)` | Applies changes to the config. |
 | `destroy()` | Removes listeners and restores the original markup. |
 

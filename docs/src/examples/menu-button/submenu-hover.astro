@@ -1,0 +1,98 @@
+<div id="menu-button-submenu-hover">
+  <button class="button">File</button>
+  <div class="menu">
+    <div class="new">New</div>
+    <div class="open">Open</div>
+    <div class="share" role="none">
+      <div class="share-item">Share</div>
+      <div class="submenu" hidden>
+        <div>Copy link</div>
+        <div>Email</div>
+        <div>Messages</div>
+      </div>
+    </div>
+    <div class="print">Print</div>
+  </div>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-submenu-hover")!;
+  const get = (selector: string) => host.querySelector<HTMLElement>(selector)!;
+  const menu = get(".menu");
+  const share = get(".share");
+  const shareItem = get(".share-item");
+  const submenu = get(".submenu");
+
+  const submenuController = new MenuController(share, {
+    menu: submenu,
+    items: [...submenu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: { byElements: [shareItem] },
+  });
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [
+      get(".new"),
+      get(".open"),
+      {
+        type: "item",
+        element: shareItem,
+        submenu: { menu: submenu, menuController: submenuController },
+      },
+      get(".print"),
+    ],
+    label: "File",
+  });
+
+  new MenuButtonController(host, {
+    button: get(".button"),
+    menu,
+    menuController,
+  });
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  share.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      menuController.openSubmenu(shareItem, { focus: false });
+    }, 200);
+  });
+
+  share.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      menuController.closeSubmenu(shareItem);
+    }, 300);
+  });
+
+  host.addEventListener("appret-menu-button-change", () => {
+    clearTimeout(timer);
+  });
+</script>
+
+<style>
+  #menu-button-submenu-hover .share {
+    position: relative;
+  }
+
+  #menu-button-submenu-hover .share-item::after {
+    content: " ▸";
+  }
+
+  #menu-button-submenu-hover .submenu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    z-index: 1;
+    padding: 0.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-bg);
+  }
+</style>
