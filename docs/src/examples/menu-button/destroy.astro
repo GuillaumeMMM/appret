@@ -1,0 +1,45 @@
+<div id="menu-button-destroy">
+  <p><button type="button" class="toggle">Destroy</button></p>
+  <button class="button">Edit</button>
+  <div class="menu">
+    <div>Copy</div>
+    <div>Cut</div>
+    <div>Paste</div>
+  </div>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-destroy")!;
+  const toggle = host.querySelector<HTMLElement>(".toggle")!;
+  const menu = host.querySelector<HTMLElement>(".menu")!;
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [...menu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: "Edit",
+  });
+
+  function setUp() {
+    return new MenuButtonController(host, {
+      button: host.querySelector<HTMLElement>(".button")!,
+      menu,
+      menuController,
+    });
+  }
+
+  let controller: MenuButtonController | undefined = setUp();
+
+  toggle.addEventListener("click", () => {
+    if (controller) {
+      controller.destroy();
+      controller = undefined;
+      toggle.textContent = "Set up again";
+    } else {
+      controller = setUp();
+      toggle.textContent = "Destroy";
+    }
+  });
+</script>

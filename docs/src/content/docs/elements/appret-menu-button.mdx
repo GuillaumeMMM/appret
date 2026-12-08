@@ -1,0 +1,92 @@
+---
+title: <appret-menu-button>
+description: A button that opens a menu, from HTML, with no JavaScript to write.
+draft: true
+---
+
+import { Code } from "@astrojs/starlight/components";
+import Demo from "../../../components/Demo.astro";
+
+import Basic from "../../../examples/menu-button-element/basic.astro";
+import basicSource from "../../../examples/menu-button-element/basic.astro?raw";
+import Popover from "../../../examples/menu-button-element/popover.astro";
+import popoverSource from "../../../examples/menu-button-element/popover.astro?raw";
+import Events from "../../../examples/menu-button-element/events.astro";
+import eventsSource from "../../../examples/menu-button-element/events.astro?raw";
+
+`<appret-menu-button>` is a custom element that wraps your HTML and makes a button open a menu, following the [WAI-ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) using the [Apprêt menu button controller](/controllers/menu-button/). It finds its parts in your markup from `data-appret-part` attributes. It adds no styles and no shadow DOM.
+
+<Demo><Basic /></Demo>
+
+## Usage
+
+Load the elements once, from a CDN or with a bundler:
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/appret/dist/define/menu.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/appret/dist/define/menu-button.js"></script>
+```
+
+```js
+import "appret/define/menu";
+import "appret/define/menu-button";
+```
+
+Then mark the parts of your markup. The menu part goes on the same element as the [`<appret-menu>`](/elements/appret-menu/) `menu.menu` part:
+
+<Code code={basicSource} lang="astro" />
+
+When the menu is inside an `<appret-menu>`, opening the menu moves focus into it, and activating an item closes it. Without one, the menu still opens and closes, and closes on <kbd>Escape</kbd>.
+
+## Examples
+
+### As a popover
+
+A menu with a `popover` attribute is shown and hidden as a popover. Use `popover="manual"`.
+
+<Demo><Popover /></Demo>
+<Code code={popoverSource} lang="astro" />
+
+:::note
+`display` in your CSS overrides the `hidden` attribute and closed popovers.
+:::
+
+### Opening from code and events
+
+`openMenu()` opens the menu without moving focus. `appret-menu-button-change` fires on the element when the user opens or closes the menu, but not when your code does.
+
+<Demo><Events /></Demo>
+<Code code={eventsSource} lang="astro" />
+
+## Reference
+
+### Parts
+
+| `data-appret-part` | |
+| --- | --- |
+| `menu-button.button` | The button that opens the menu. |
+| `menu-button.menu` | The menu. |
+
+### Attributes
+
+| Attribute | Type | Default | |
+| --- | --- | --- | --- |
+| `visibility` | `"auto" \| "manual"` | `"auto"` | With `"manual"`, the button doesn't automatically show or hide the menu. |
+
+### Methods
+
+| | |
+| --- | --- |
+| `openMenu()` | Opens the menu, without moving focus. |
+| `closeMenu({ focusButtonAfterClose? })` | Closes the menu. |
+| `toggleMenu({ focusButtonAfterClose? })` | Opens or closes the menu. |
+
+### Events
+
+| | |
+| --- | --- |
+| `appret-menu-button-change` | The user opened or closed the menu.  |
+
+## WAI-ARIA pattern
+
+Keyboard support follows the [WAI-ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/), as described for the [menu button controller](/controllers/menu-button/).

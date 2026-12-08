@@ -1,0 +1,41 @@
+<div id="menu-button-popover">
+  <button class="button">Edit</button>
+  <div class="menu" popover="manual">
+    <div>Copy</div>
+    <div>Cut</div>
+    <div>Paste</div>
+  </div>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-popover")!;
+  const menu = host.querySelector<HTMLElement>(".menu")!;
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [...menu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: "Edit",
+  });
+
+  new MenuButtonController(host, {
+    button: host.querySelector<HTMLElement>(".button")!,
+    menu,
+    menuController,
+  });
+</script>
+
+<style>
+  #menu-button-popover .button {
+    anchor-name: --menu-button-popover;
+  }
+
+  #menu-button-popover .menu {
+    position-anchor: --menu-button-popover;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block;
+    margin: 0.25rem 0;
+  }
+</style>

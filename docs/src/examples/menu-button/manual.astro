@@ -1,0 +1,39 @@
+<div id="menu-button-manual">
+  <button class="button">Edit</button>
+  <div class="menu">
+    <div>Copy</div>
+    <div>Cut</div>
+    <div>Paste</div>
+  </div>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-manual")!;
+  const menu = host.querySelector<HTMLElement>(".menu")!;
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [...menu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: "Edit",
+  });
+
+  new MenuButtonController(host, {
+    button: host.querySelector<HTMLElement>(".button")!,
+    menu,
+    menuController,
+    visibility: "manual",
+  });
+
+  host.addEventListener("appret-menu-button-change", (event) => {
+    menu.classList.toggle("open", event.detail.expanded);
+  });
+</script>
+
+<style>
+  #menu-button-manual .menu:not(.open) {
+    display: none;
+  }
+</style>

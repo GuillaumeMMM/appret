@@ -1,0 +1,28 @@
+<div id="menu-button-disabled">
+  <button class="button" aria-disabled="true">Edit</button>
+  <div class="menu">
+    <div>Copy</div>
+    <div>Cut</div>
+    <div>Paste</div>
+  </div>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-disabled")!;
+  const menu = host.querySelector<HTMLElement>(".menu")!;
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [...menu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: "Edit",
+  });
+
+  new MenuButtonController(host, {
+    button: host.querySelector<HTMLElement>(".button")!,
+    menu,
+    menuController,
+  });
+</script>

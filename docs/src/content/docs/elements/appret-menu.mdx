@@ -18,7 +18,7 @@ import eventsSource from "../../../examples/menu-element/events.astro?raw";
 `<appret-menu>` is a custom element that wraps your HTML and makes it a menu following the [WAI-ARIA menu pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) using the [Apprêt menu controller](/controllers/menu/). It finds its parts in your markup from `data-appret-part` attributes. It adds no styles and no shadow DOM.
 
 :::note
-`<appret-menu>` handles the menu itself, not the button that opens it. If that's what you need, you're looking for the [menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+`<appret-menu>` handles the menu itself, not the button that opens it. To open it from a button, wrap it in an [`<appret-menu-button>`](/elements/appret-menu-button/).
 :::
 
 <Demo><Basic /></Demo>

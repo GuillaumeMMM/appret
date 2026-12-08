@@ -1,6 +1,6 @@
 ---
 title: Menu button
-description: A button that opens a menu, on your own markup.
+description: Keyboard, focus and ARIA for a button that opens a menu, on your own markup.
 draft: true
 ---
 
@@ -9,14 +9,145 @@ import Demo from "../../../components/Demo.astro";
 
 import Basic from "../../../examples/menu-button/basic.astro";
 import basicSource from "../../../examples/menu-button/basic.astro?raw";
+import OwnMenu from "../../../examples/menu-button/own-menu.astro";
+import ownMenuSource from "../../../examples/menu-button/own-menu.astro?raw";
+import Manual from "../../../examples/menu-button/manual.astro";
+import manualSource from "../../../examples/menu-button/manual.astro?raw";
+import Popover from "../../../examples/menu-button/popover.astro";
+import popoverSource from "../../../examples/menu-button/popover.astro?raw";
+import Disabled from "../../../examples/menu-button/disabled.astro";
+import disabledSource from "../../../examples/menu-button/disabled.astro?raw";
+import ChangeEvent from "../../../examples/menu-button/change-event.astro";
+import changeEventSource from "../../../examples/menu-button/change-event.astro?raw";
+import Open from "../../../examples/menu-button/open.astro";
+import openSource from "../../../examples/menu-button/open.astro?raw";
+import Destroy from "../../../examples/menu-button/destroy.astro";
+import destroySource from "../../../examples/menu-button/destroy.astro?raw";
 
 `MenuButtonController` turns your own button into a button that opens a menu, following the
 [WAI-ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+
+:::note
+`MenuButtonController` only handles the button that triggers the opening of the menu, not the menu itself.
+:::
 
 <Demo><Basic /></Demo>
 
 ## Usage
 
-Pass a host element, the button and the menu. Pass a [`MenuController`](/controllers/menu/) too, to move focus into the menu and close it with the menu's keys.
+Pass a host element, the button and the menu. You can pass a `MenuController` too, so that opening the menu moves focus into it, and activating an item closes it.
 
 <Code code={basicSource} lang="astro" />
+
+## Examples
+
+### Your own menu (no `MenuController`)
+
+Without a menu controller, the menu button still opens and closes the menu, and closes it on <kbd>Escape</kbd>. Moving focus into the menu, and closing it after an action, is up to you.
+
+<Demo><OwnMenu /></Demo>
+<Code code={ownMenuSource} lang="astro" />
+
+### Manual visibility
+
+By default, the menu is shown and hidden with the `hidden` attribute. With `visibility: "manual"`, the controller leaves the menu alone, and `appret-menu-button-change` tells you when to show or hide it.
+
+<Demo><Manual /></Demo>
+<Code code={manualSource} lang="astro" />
+
+:::note
+`display` in your CSS overrides the `hidden` attribute.
+:::
+
+### As a popover
+
+A menu with a `popover` attribute is shown with `showPopover()` and hidden with `hidePopover()`. Here, CSS anchor positioning places it next to the button.
+
+Use `popover="manual"`: the controller already closes the menu on <kbd>Escape</kbd> and on clicks outside.
+
+<Demo><Popover /></Demo>
+<Code code={popoverSource} lang="astro" />
+
+### Disabled button
+
+A button with `aria-disabled="true"` or `disabled` doesn't open the menu.
+
+<Demo><Disabled /></Demo>
+<Code code={disabledSource} lang="astro" />
+
+### Reacting to changes
+
+`appret-menu-button-change` fires on the host when the user opens or closes the menu.
+
+<Demo><ChangeEvent /></Demo>
+<Code code={changeEventSource} lang="astro" />
+
+### Opening from code
+
+<Demo><Open /></Demo>
+<Code code={openSource} lang="astro" />
+
+### Cleaning up
+
+`destroy()` removes listeners and restores the button's original attributes. The menu stays shown or hidden as it is.
+
+<Demo><Destroy /></Demo>
+<Code code={destroySource} lang="astro" />
+
+## Reference
+
+### Config
+
+| Property | Type | Default | |
+| --- | --- | --- | --- |
+| `button` | `HTMLElement` | | The button that opens the menu. |
+| `menu` | `HTMLElement` | | The menu. |
+| `menuController` | `MenuTarget` | | A `MenuController` or an `<appret-menu>`, to move focus into the menu and close it on its events. |
+| `visibility` | `"auto" \| "manual"` | `"auto"` | Whether the controller shows and hides the menu. |
+
+### MenuTarget
+
+A `MenuController`, an `<appret-menu>`, or any object with:
+
+| Property | Type | |
+| --- | --- | --- |
+| `host` | `HTMLElement` | Where the menu's events fire. |
+| `focusFirst()` | `() => void` | Moves focus to the first item. |
+| `focusLast()` | `() => void` | Moves focus to the last item. |
+
+### Methods and properties
+
+| | |
+| --- | --- |
+| `openMenu()` | Opens the menu. Doesn't move focus or fire an event. |
+| `closeMenu({ focusButtonAfterClose? })` | Closes the menu, and moves focus to the button if asked. Doesn't fire an event. |
+| `toggleMenu({ focusButtonAfterClose? })` | Opens or closes the menu. Doesn't fire an event. |
+| `update(config)` | Applies changes to the config. |
+| `destroy()` | Removes listeners and restores the button's original attributes. |
+
+## WAI-ARIA pattern
+
+Requirements of the [WAI-ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+
+### Roles, states and properties
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| The button has role `button`. | <span role="img" aria-label="Left to the author">❌</span> | Use a `<button>`. A `<button>` without a `type` gets `type="button"`. |
+| The button has `aria-haspopup` set to `menu` or `true`. | <span role="img" aria-label="Implemented">✅</span> | Set to `menu`. |
+| The button has `aria-expanded="true"` when the menu is shown. | <span role="img" aria-label="Implemented">✅</span> | |
+| `aria-expanded` isn't present when the menu is hidden, or is `false`. | <span role="img" aria-label="Implemented">✅</span> | Set to `false`. |
+| The button has `aria-controls` referring to the menu. (Optional) | <span role="img" aria-label="Implemented">✅</span> | An ID is generated for the menu if it has none. |
+| The menu has role `menu`. | <span role="img" aria-label="Implemented">✅</span> | Set by the menu controller. |
+
+### Keyboard interaction
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| <kbd>Enter</kbd> opens the menu and moves focus to the first item. | <span role="img" aria-label="Implemented">✅</span> | Focus moves with a menu controller. |
+| <kbd>Space</kbd> opens the menu and moves focus to the first item. | <span role="img" aria-label="Implemented">✅</span> | Focus moves with a menu controller. |
+| <kbd>Down Arrow</kbd> opens the menu and moves focus to the first item. (Optional) | <span role="img" aria-label="Implemented">✅</span> | Focus moves with a menu controller. |
+| <kbd>Up Arrow</kbd> opens the menu and moves focus to the last item. (Optional) | <span role="img" aria-label="Implemented">✅</span> | Focus moves with a menu controller. |
+| <kbd>Escape</kbd> closes the menu and returns focus to the button. | <span role="img" aria-label="Implemented">✅</span> | |
+| Activating an item closes the menu and returns focus to the button. | <span role="img" aria-label="Implemented">✅</span> | With a menu controller. |
+| <kbd>Tab</kbd> closes the menu and moves focus to the next element. | <span role="img" aria-label="Implemented">✅</span> | |

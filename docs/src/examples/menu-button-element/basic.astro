@@ -1,0 +1,17 @@
+<appret-menu-button>
+  <button data-appret-part="menu-button.button" id="menu-button-element-basic">Edit</button>
+  <appret-menu labelledby="menu-button-element-basic">
+    <div data-appret-part="menu.menu menu-button.menu">
+      <div data-appret-part="menu.item">Copy</div>
+      <div data-appret-part="menu.item">Cut</div>
+      <div data-appret-part="menu.item">Paste</div>
+      <hr data-appret-part="menu.separator" />
+      <div data-appret-part="menu.item">Delete</div>
+    </div>
+  </appret-menu>
+</appret-menu-button>
+
+<script>
+  import "appret/define/menu";
+  import "appret/define/menu-button";
+</script>

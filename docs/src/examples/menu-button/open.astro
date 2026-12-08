@@ -1,0 +1,34 @@
+<div id="menu-button-open">
+  <p><button type="button" class="shortcut">Open the Edit menu</button></p>
+  <button class="button">Edit</button>
+  <div class="menu">
+    <div>Copy</div>
+    <div>Cut</div>
+    <div>Paste</div>
+  </div>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-open")!;
+  const menu = host.querySelector<HTMLElement>(".menu")!;
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [...menu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: "Edit",
+  });
+
+  const controller = new MenuButtonController(host, {
+    button: host.querySelector<HTMLElement>(".button")!,
+    menu,
+    menuController,
+  });
+
+  host.querySelector(".shortcut")!.addEventListener("click", () => {
+    controller.openMenu();
+    menuController.focusFirst();
+  });
+</script>

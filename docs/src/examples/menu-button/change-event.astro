@@ -1,0 +1,34 @@
+<div id="menu-button-change-event">
+  <button class="button">Edit</button>
+  <div class="menu">
+    <div>Copy</div>
+    <div>Cut</div>
+    <div>Paste</div>
+  </div>
+  <p>Menu: <output>closed</output></p>
+</div>
+
+<script>
+  import { MenuController } from "appret/menu";
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-change-event")!;
+  const menu = host.querySelector<HTMLElement>(".menu")!;
+  const output = host.querySelector("output")!;
+
+  const menuController = new MenuController(host, {
+    menu,
+    items: [...menu.querySelectorAll<HTMLElement>(":scope > div")],
+    label: "Edit",
+  });
+
+  new MenuButtonController(host, {
+    button: host.querySelector<HTMLElement>(".button")!,
+    menu,
+    menuController,
+  });
+
+  host.addEventListener("appret-menu-button-change", (event) => {
+    output.textContent = event.detail.expanded ? "open" : "closed";
+  });
+</script>

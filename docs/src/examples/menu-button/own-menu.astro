@@ -1,0 +1,33 @@
+<div id="menu-button-own-menu">
+  <button class="button">Share</button>
+  <div class="menu" role="menu" aria-label="Share">
+    <div role="menuitem" tabindex="-1">Copy link</div>
+    <div role="menuitem" tabindex="-1">Email</div>
+  </div>
+  <p>Last action: <output>none yet</output></p>
+</div>
+
+<script>
+  import { MenuButtonController } from "appret/menu-button";
+
+  const host = document.querySelector<HTMLElement>("#menu-button-own-menu")!;
+  const menu = host.querySelector<HTMLElement>(".menu")!;
+  const items = [...menu.querySelectorAll<HTMLElement>("[role=menuitem]")];
+  const output = host.querySelector("output")!;
+
+  const controller = new MenuButtonController(host, {
+    button: host.querySelector<HTMLElement>(".button")!,
+    menu,
+  });
+
+  host.addEventListener("appret-menu-button-change", (event) => {
+    if (event.detail.expanded) items[0]!.focus();
+  });
+
+  for (const item of items) {
+    item.addEventListener("click", () => {
+      output.textContent = item.textContent;
+      controller.closeMenu({ focusButtonAfterClose: true });
+    });
+  }
+</script>

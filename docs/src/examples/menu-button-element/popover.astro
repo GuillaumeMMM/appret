@@ -1,0 +1,28 @@
+<appret-menu-button id="menu-button-element-popover">
+  <button data-appret-part="menu-button.button" class="button">Edit</button>
+  <appret-menu label="Edit">
+    <div data-appret-part="menu.menu menu-button.menu" class="menu" popover="manual">
+      <div data-appret-part="menu.item">Copy</div>
+      <div data-appret-part="menu.item">Cut</div>
+      <div data-appret-part="menu.item">Paste</div>
+    </div>
+  </appret-menu>
+</appret-menu-button>
+
+<script>
+  import "appret/define/menu";
+  import "appret/define/menu-button";
+</script>
+
+<style>
+  #menu-button-element-popover .button {
+    anchor-name: --menu-button-element-popover;
+  }
+
+  #menu-button-element-popover .menu {
+    position-anchor: --menu-button-element-popover;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block;
+    margin: 0.25rem 0;
+  }
+</style>

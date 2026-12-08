@@ -1,0 +1,31 @@
+<p><button type="button" id="menu-button-events-open">Open the Edit menu</button></p>
+<appret-menu-button id="menu-button-events">
+  <button data-appret-part="menu-button.button">Edit</button>
+  <appret-menu label="Edit" id="menu-button-events-menu">
+    <div data-appret-part="menu.menu menu-button.menu">
+      <div data-appret-part="menu.item">Copy</div>
+      <div data-appret-part="menu.item">Cut</div>
+      <div data-appret-part="menu.item">Paste</div>
+    </div>
+  </appret-menu>
+</appret-menu-button>
+<p>Menu: <output id="menu-button-events-state">closed</output></p>
+
+<script>
+  import "appret/define/menu";
+  import "appret/define/menu-button";
+
+  const menuButton = document.querySelector<HTMLElementTagNameMap["appret-menu-button"]>("#menu-button-events")!;
+  const menu = document.querySelector<HTMLElementTagNameMap["appret-menu"]>("#menu-button-events-menu")!;
+  const state = document.querySelector("#menu-button-events-state")!;
+
+  document.querySelector("#menu-button-events-open")!.addEventListener("click", () => {
+    menuButton.openMenu();
+    menu.focusFirst();
+    state.textContent = "open";
+  });
+
+  menuButton.addEventListener("appret-menu-button-change", (event) => {
+    state.textContent = event.detail.expanded ? "open" : "closed";
+  });
+</script>
