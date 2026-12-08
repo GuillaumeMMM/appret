@@ -13,6 +13,8 @@ import Popover from "../../../examples/menu-button-element/popover.astro";
 import popoverSource from "../../../examples/menu-button-element/popover.astro?raw";
 import Events from "../../../examples/menu-button-element/events.astro";
 import eventsSource from "../../../examples/menu-button-element/events.astro?raw";
+import Submenu from "../../../examples/menu-button-element/submenu.astro";
+import submenuSource from "../../../examples/menu-button-element/submenu.astro?raw";
 
 `<appret-menu-button>` is a custom element that wraps your HTML and makes a button open a menu, following the [WAI-ARIA menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/) using the [Apprêt menu button controller](/controllers/menu-button/). It finds its parts in your markup from `data-appret-part` attributes. It adds no styles and no shadow DOM.
 
@@ -57,6 +59,13 @@ A menu with a `popover` attribute is shown and hidden as a popover. Use `popover
 
 <Demo><Events /></Demo>
 <Code code={eventsSource} lang="astro" />
+
+### Submenus
+
+An item followed by an `<appret-menu>` opens it as a submenu.
+
+<Demo><Submenu /></Demo>
+<Code code={submenuSource} lang="astro" />
 
 ## Reference
 

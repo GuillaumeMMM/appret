@@ -1,0 +1,46 @@
+<appret-menu-button id="menu-button-element-submenu">
+  <button data-appret-part="menu-button.button">File</button>
+  <appret-menu label="File">
+    <div data-appret-part="menu.menu menu-button.menu">
+      <div data-appret-part="menu.item">New</div>
+      <div data-appret-part="menu.item">Open</div>
+      <div class="share" role="none">
+        <div data-appret-part="menu.item" id="menu-button-element-submenu-share">Share</div>
+        <appret-menu labelledby="menu-button-element-submenu-share">
+          <div data-appret-part="menu.menu" class="submenu">
+            <div data-appret-part="menu.item">Copy link</div>
+            <div data-appret-part="menu.item">Email</div>
+            <div data-appret-part="menu.item">Messages</div>
+          </div>
+        </appret-menu>
+      </div>
+      <div data-appret-part="menu.item">Print</div>
+    </div>
+  </appret-menu>
+</appret-menu-button>
+
+<script>
+  import "appret/define/menu";
+  import "appret/define/menu-button";
+</script>
+
+<style>
+  #menu-button-element-submenu .share {
+    position: relative;
+  }
+
+  #menu-button-element-submenu .share > [role="menuitem"]::after {
+    content: " ▸";
+  }
+
+  #menu-button-element-submenu .submenu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    z-index: 1;
+    padding: 0.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background-color: var(--sl-color-bg);
+  }
+</style>

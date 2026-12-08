@@ -7,6 +7,7 @@ import {
   MenuController,
   type MenuControllerConfig,
   type MenuItem,
+  type Submenu,
 } from "./controller.js";
 
 type MenuParts = Pick<MenuControllerConfig, "items" | "separators"> & {
@@ -168,7 +169,9 @@ export class MenuElement extends HTMLElementBase {
       if (parts.includes("menu.radio")) {
         return { type: "radio", element: el };
       }
-      return el;
+
+      const submenu = this.#getSubmenu(el);
+      return submenu ? { type: "item", element: el, submenu } : el;
     };
 
     const itemSelector =
@@ -208,6 +211,26 @@ export class MenuElement extends HTMLElementBase {
       separators: own('[data-appret-part~="menu.separator"]'),
       items,
     };
+  }
+
+  #getSubmenu(item: HTMLElement): Submenu | undefined {
+    const next = item.nextElementSibling;
+    if (next?.localName !== this.localName) {
+      return undefined;
+    }
+
+    if (!(next instanceof MenuElement)) {
+      customElements.upgrade(next);
+    }
+    if (!(next instanceof MenuElement)) {
+      return undefined;
+    }
+
+    const menu = [
+      ...next.querySelectorAll<HTMLElement>('[data-appret-part~="menu.menu"]'),
+    ].find((el) => closestElementOfType(el, MenuElement) === next);
+
+    return menu ? { menu, menuController: next } : undefined;
   }
 
   #getAttributeConfig() {
@@ -256,6 +279,14 @@ export class MenuElement extends HTMLElementBase {
     }
   }
 
+  openSubmenu(item: HTMLElement, { focus = true } = {}): void {
+    this.#controller?.openSubmenu(item, { focus });
+  }
+
+  closeSubmenu(item: HTMLElement, { focusItem = false } = {}): void {
+    this.#controller?.closeSubmenu(item, { focusItem });
+  }
+
   closeSubmenus(): void {
     this.#controller?.closeSubmenus();
   }
@@ -270,8 +301,15 @@ export class MenuElement extends HTMLElementBase {
 }
 
 function flatPartsToCheck({ menu, separators, items }: MenuParts): unknown[] {
-  const normalizeMenuItem = (item: MenuItem) =>
-    "element" in item ? [item.element, item.type] : [item, "item"];
+  const normalizeMenuItem = (item: MenuItem): unknown[] =>
+    "element" in item
+      ? [
+          item.element,
+          item.type,
+          "submenu" in item ? item.submenu?.menu : undefined,
+          "submenu" in item ? item.submenu?.menuController : undefined,
+        ]
+      : [item, "item", undefined, undefined];
 
   return [
     menu,

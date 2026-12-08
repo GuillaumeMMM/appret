@@ -92,6 +92,9 @@ A `menu.group-label` labels its group. Give it an `id` to label the group with `
 | `focus()` | Moves focus to the item currently reachable with <kbd>Tab</kbd>. |
 | `focusFirst()` | Moves focus to the first item. |
 | `focusLast()` | Moves focus to the last item. |
+| `openSubmenu(item, { focus? })` | Opens the item's submenu and moves focus to its first item. With `focus: false`, focus moves to the item instead, if the menu has focus. |
+| `closeSubmenu(item, { focusItem? })` | Closes the item's submenu, and moves focus to the item if asked, or if focus was in the submenu. |
+| `closeSubmenus()` | Closes the open submenus, without moving focus. |
 
 ## WAI-ARIA pattern
 

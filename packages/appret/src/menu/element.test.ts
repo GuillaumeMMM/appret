@@ -535,3 +535,107 @@ describe("disconnecting", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 });
+
+describe("submenus", () => {
+  const fileMarkup = `
+    <appret-menu label="File">
+      <div data-appret-part="menu.menu">
+        <div data-appret-part="menu.item" class="new">New</div>
+        <div role="none">
+          <div data-appret-part="menu.item" class="share">Share</div>
+          <appret-menu class="share-menu" labelledby="share">
+            <div data-appret-part="menu.menu" class="submenu">
+              <div data-appret-part="menu.item" class="link">Copy link</div>
+              <div data-appret-part="menu.item" class="email">Email</div>
+            </div>
+          </appret-menu>
+        </div>
+        <div data-appret-part="menu.item" class="print">Print</div>
+      </div>
+    </appret-menu>`;
+
+  it("opens an <appret-menu> that follows an item as its submenu", () => {
+    const element = mount(fileMarkup);
+    const share = get(element, ".share");
+    const submenu = get(element, ".submenu");
+
+    expect(share.getAttribute("aria-haspopup")).toBe("menu");
+    expect(share.getAttribute("aria-controls")).toBe(submenu.id);
+    expect(submenu.hidden).toBe(true);
+
+    share.focus();
+    press("ArrowRight");
+
+    expect(submenu.hidden).toBe(false);
+    expect(document.activeElement).toBe(get(element, ".link"));
+  });
+
+  it("keeps the submenu's items out of the parent menu", () => {
+    const element = mount(fileMarkup);
+
+    expect(items(element).map((el) => el.textContent)).toEqual([
+      "New",
+      "Share",
+      "Print",
+    ]);
+  });
+
+  it("closes the chain when a submenu item is activated", async () => {
+    const element = mount(fileMarkup);
+    const closes: unknown[] = [];
+    element.addEventListener("appret-menu-close", (e) => {
+      if (e.target === element) closes.push(e.detail);
+    });
+
+    get(element, ".share").click();
+    get(element, ".email").click();
+    await Promise.resolve();
+
+    expect(get(element, ".submenu").hidden).toBe(true);
+    expect(closes).toEqual([{ reason: "activate" }]);
+  });
+
+  it("forwards openSubmenu() and closeSubmenu()", () => {
+    const element = mount(fileMarkup);
+    const share = get(element, ".share");
+    const submenu = get(element, ".submenu");
+
+    element.openSubmenu(share, { focus: false });
+    expect(submenu.hidden).toBe(false);
+
+    element.closeSubmenu(share);
+    expect(submenu.hidden).toBe(true);
+  });
+
+  it("picks up a submenu added later", async () => {
+    const element = mount(fileMarkup);
+    const print = get(element, ".print");
+    const printMenu = document.createElement("appret-menu");
+    printMenu.innerHTML = `
+      <div data-appret-part="menu.menu" class="print-submenu">
+        <div data-appret-part="menu.item">PDF</div>
+      </div>`;
+    print.after(printMenu);
+    await flush();
+
+    expect(print.getAttribute("aria-haspopup")).toBe("menu");
+    expect(get(element, ".print-submenu").hidden).toBe(true);
+  });
+
+  it("drops a submenu that's removed", async () => {
+    const element = mount(fileMarkup);
+    const share = get(element, ".share");
+
+    get(element, ".share-menu").remove();
+    await flush();
+
+    expect(share.hasAttribute("aria-haspopup")).toBe(false);
+    expect(share.hasAttribute("aria-expanded")).toBe(false);
+  });
+
+  it("ignores an item not followed by an <appret-menu>", () => {
+    const element = mount(fileMarkup);
+
+    expect(get(element, ".new").hasAttribute("aria-haspopup")).toBe(false);
+  });
+});
